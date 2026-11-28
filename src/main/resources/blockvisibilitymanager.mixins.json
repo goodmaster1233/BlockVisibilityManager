@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.blockvisibilitymanager.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BlockMixin",
+    "RenderChunkRegionMixin",
+    "BlockEntityRenderDispatcherMixin",
+    "BlockRenderDispatcherMixin",
+    "LevelRendererMixin",
+    "ParticleEngineMixin",
+    "ClientLevelMixin",
+    "FallingBlockRendererMixin",
+    "EntityRenderDispatcherMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

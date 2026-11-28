@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.blockvisibilitymanager.mixin.compat.sodium",
+  "plugin": "com.blockvisibilitymanager.mixin.plugin.CompatMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LevelSliceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

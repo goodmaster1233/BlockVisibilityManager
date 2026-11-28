@@ -1,0 +1,140 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
+}
+
+// Minecraft 1.21.1 ships Java 21.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    // Modrinth Maven: used only for the optional Sodium / Iris compatibility layer.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+// -----------------------------------------------------------------------------------------------
+// Development-run switches (not used by the release jar):
+//   -Pbvm_sodium=true   -> run the dev client with Sodium
+//   -Pbvm_iris=true     -> run the dev client with Sodium + Iris
+//   -Pbvm_sodium_version=... / -Pbvm_iris_version=... override the versions used for the dev run
+//   -Pbvm_selftest=<scenario> -> run the automated in-game self test (see devtest package)
+// -----------------------------------------------------------------------------------------------
+def runWithIris = project.findProperty('bvm_iris') == 'true'
+def runWithSodium = runWithIris || project.findProperty('bvm_sodium') == 'true'
+def runSodiumVersion = project.findProperty('bvm_sodium_version') ?: sodium_version
+def runIrisVersion = project.findProperty('bvm_iris_version') ?: iris_version
+def selfTest = project.findProperty('bvm_selftest') ?: ''
+def quickPlay = project.findProperty('bvm_quickplay') ?: ''
+def runDirName = project.findProperty('bvm_rundir') ?: 'run'
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file(runDirName)
+            if (selfTest) {
+                systemProperty 'bvm.selftest', selfTest
+            }
+            if (quickPlay) {
+                programArguments.addAll '--quickPlayMultiplayer', quickPlay
+            }
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+// Headless unit tests for the non-rendering logic (profiles, config, import/export, opacity model).
+neoForge.addModdingDependenciesTo(sourceSets.test)
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Optional compatibility targets. compileOnly => never a dependency of the published mod.
+    compileOnly "maven.modrinth:sodium:${sodium_version}"
+
+    if (runWithSodium) {
+        localRuntime "maven.modrinth:sodium:${runSodiumVersion}"
+    }
+    if (runWithIris) {
+        localRuntime "maven.modrinth:iris:${runIrisVersion}"
+    }
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('jar', Jar) {
+    // The automated self-test harness is only for development runs and never ships.
+    exclude 'com/blockvisibilitymanager/devtest/**'
+    from('README.md')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

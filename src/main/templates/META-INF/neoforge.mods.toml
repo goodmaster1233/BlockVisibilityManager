@@ -1,0 +1,48 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+description='''
+Client-side tool that hides chosen block types from rendering without touching the world.
+Hidden blocks keep their collision and behaviour, neighbouring faces render correctly, and
+everything is managed from an in-game screen with profiles, keybinds and live updates.
+Works with vanilla rendering and with Sodium / Iris (optional).
+'''
+
+# Rendering hooks (vanilla). Applied on the physical client only.
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+# Optional Sodium (and therefore Iris) compatibility hooks; skipped automatically when Sodium is absent.
+[[mixins]]
+config="${mod_id}.compat.sodium.mixins.json"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.0,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="CLIENT"
+
+# Optional integration only - never required.
+[[dependencies.${mod_id}]]
+    modId="sodium"
+    type="optional"
+    versionRange="[0.6.0,)"
+    ordering="NONE"
+    side="CLIENT"

@@ -1,0 +1,17 @@
+# Gradle / IDE
+.gradle/
+build/
+out/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+bin/
+
+# Development run folders (worlds, logs, screenshots, test configs)
+run/
+run-*/
+repo/
+logs/
+dist/
